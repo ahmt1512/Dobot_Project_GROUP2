@@ -2,6 +2,8 @@
 #ifndef DOBOT_H
 #define DOBOT_H
 
+
+
 #include "Arduino.h"
 class Dobot
 {
@@ -18,4 +20,12 @@ class Dobot
         void jogZm(); //not yet implemented
 };
 
+#endif
+
+#if DEBUG
+ #define DEBUG_PRINTLN(x) Serial.println(x)
+ #define DEBUG_PRINT(x) Serial.print(x)
+#else
+ #define DEBUG_PRINTLN(x) ((void)0)
+ #define DEBUG_PRINT(x) ((void)0)
 #endif
