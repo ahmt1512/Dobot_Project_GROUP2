@@ -36,7 +36,7 @@ const Pose unLoadingBays[3] ={
 
 // put function declarations here:
 void moveTo(float x, float y, float z, float r);
-void grab(bool GRAB);
+void suctionGrab(bool GRAB);
 
 void setup() {
   dobot.begin();
