@@ -75,6 +75,7 @@ void moveTo(float x, float y, float z, float r){
 
  // uint8_t movehere[] = {0xAA, 0xAA, 19, 84, 3, params[0], params[1], params[2], params[3], params[4], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 236};
  dobot.commandFrame(movingPosition);
+ DEBUG_PRINTLN("moveTo working.");
 }
 
 void setGrab(bool GRAB, bool isCtrl){
@@ -83,6 +84,6 @@ void setGrab(bool GRAB, bool isCtrl){
   checkSum = -checkSum;
   uint8_t command[8] = {0xAA, 0xAA, 4, 62, 3, params[0], params[1], checkSum};
   dobot.commandFrame(command);
-  
+  DEBUG_PRINTLN("setGrab working.");
 }
 
