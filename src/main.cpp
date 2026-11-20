@@ -36,6 +36,7 @@ const Pose unLoadingBays[3] ={
 // put function declarations here:
 void moveTo(float x, float y, float z, float r);
 void setGrab(bool GRAB, bool isCtrl);
+void setJumpParams(float jumpHeight, float heightLimit);
 
 void setup() {
   dobot.begin();
@@ -87,3 +88,16 @@ void setGrab(bool GRAB, bool isCtrl){
   DEBUG_PRINTLN("setGrab working.");
 }
 
+void setJumpParams(float jumpHeight, float heightLimit){
+  uint8_t params[8] = {0};
+  memcpy(&params, &jumpHeight, 4);
+  memcpy(&params, &heightLimit, 4);
+  uint8_t checkSum = 82 + 3;
+  uint8_t command[14] = {0xAA, 0xAA, 10, 82, 3};
+  for(int i = 0; i < sizeof(params); i++){
+    command[i+5] = params[i];
+    checkSum += params[i];
+  }
+  command[13] = -checkSum;
+  dobot.commandFrame(command);
+}
