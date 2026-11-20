@@ -3,6 +3,10 @@
 #define DEBUG 1
 Dobot dobot = Dobot();
 
+const float contactHeight = 15.0f; // suction makes contact with cube here
+const float cubeHeight = 25.0f; // Cube's height
+float JUMP_PARAMS[2] = {45.0f, 120.0f};
+
 typedef struct {
   float x;
   float y;
@@ -10,11 +14,25 @@ typedef struct {
   float r;
 } Pose;
 
+typedef struct {
+  float xcord;
+  float ycord;
+  float zcordbase;
+  float r;
+  int count;
+  int max_capacity;
+  float getZDrop(){
+    float zDrop = (count * cubeHeight) + zcordbase;
+    return zDrop;
+  }
+}Depo;
+
 typedef enum {
   IDLE = -1,
   LOOK_FOR_BLOCK = 0,
   RETRIEVE_BLOCK = 1,
-  STORE_BLOCK = 2
+  STORE_BLOCK = 2,
+  BIN_FULL = 3
 } STATUS;
 
 typedef enum {
@@ -23,13 +41,13 @@ typedef enum {
   BLOCK3 = 2,
 } BlockType;
 
-const Pose homePose = {0, 0, 0, 0};
-const Pose loadingBay = {0, 0, 0, 0};
-const Pose unLoadingBays[3] ={
-  {0, 0, 0, 0},
-  {0, 0, 0, 0},
-  {0, 0, 0, 0}
-};
+const Pose homePose = {180.0f, 0.0f, 40.0f, 0.0f};
+const Pose loadingBay = {230.0f, 0.0f, contactHeight, 0.0f};
+Depo bin1 = {180.0f, 150.0f, contactHeight, 0.0f, 0, 3};
+Depo bin2 = {180.0f, -150.0f, contactHeight, 0.0f, 0, 3};
+Depo bin3 = {100.0f, 190.0f, contactHeight, 0.0f, 0, 3};
+STATUS currentState = IDLE;
+
 
 // byte homing[] = {170, 170, 6, 31, 3, 0, 0, 0, 0, 222};
 
@@ -40,14 +58,38 @@ void setJumpParams(float jumpHeight, float heightLimit);
 
 void setup() {
   dobot.begin();
+  setJumpParams(JUMP_PARAMS[0], JUMP_PARAMS[1]);
+  moveTo(homePose.x, homePose.y, homePose.z, homePose.r);
 }
 
 void loop() {
+  /*
   char input = Serial.read();
   if(input == 'a'){
     dobot.printPose();
   } else if(input == 'b'){
     moveTo(250.0f, 0.0f, 50.0f, 0.0f);
+  }
+    */ // TESTING CODE
+  switch (currentState){
+    case(IDLE):
+      if(Serial.read() == 'a'){
+        currentState = LOOK_FOR_BLOCK;
+      } // ADD A BETTER IDLE SYSTEM
+      break;
+
+    case(LOOK_FOR_BLOCK):
+      break;
+
+    case(RETRIEVE_BLOCK):
+      break;
+
+    case(STORE_BLOCK):
+      break;
+
+    case(BIN_FULL):
+      break;
+
   }
 }
 
@@ -90,8 +132,8 @@ void setGrab(bool GRAB, bool isCtrl){
 
 void setJumpParams(float jumpHeight, float heightLimit){
   uint8_t params[8] = {0};
-  memcpy(&params, &jumpHeight, 4);
-  memcpy(&params, &heightLimit, 4);
+  memcpy(&params[0], &jumpHeight, 4);
+  memcpy(&params[4], &heightLimit, 4);
   uint8_t checkSum = 82 + 3;
   uint8_t command[14] = {0xAA, 0xAA, 10, 82, 3};
   for(int i = 0; i < sizeof(params); i++){
@@ -100,4 +142,5 @@ void setJumpParams(float jumpHeight, float heightLimit){
   }
   command[13] = -checkSum;
   dobot.commandFrame(command);
+  DEBUG_PRINTLN("SetParams Working.");
 }
