@@ -98,9 +98,10 @@ void loop() {
   }
     */ // TESTING CODE
   switch (currentState){
-    case(IDLE):
+    case(IDLE):{
       if(!idlePromt){
-        Serial.println("Enter 's' to store, 'r' to retrieve:");
+        Serial.print("Enter 's' to store, 'r' to retrieve:");
+        idlePromt = true;
         currentTime = millis();
       }
 
@@ -115,16 +116,18 @@ void loop() {
         if(modeDec == 's'){
           Serial.println("Mode: Store.");
           currentState = LOOK_FOR_BLOCK;
+          idlePromt = false;
         } else if(modeDec == 'r'){
           Serial.println("Mode: Retrieve.");
           currentState = RETRIEVE_BLOCK;
+          idlePromt = false;
         } else{
           Serial.println("Please enter a valid input.");
         }
       }
       break;
-
-    case(LOOK_FOR_BLOCK):
+    }
+    case(LOOK_FOR_BLOCK):{
       if(readFilteredSensor() < emptyThreshold){
         if(!blockSeen){
           blockSeen = true;
@@ -157,25 +160,28 @@ void loop() {
         blockSeen = false;
       }
       break;
+    }
 
-    case(STORE_BLOCK):
+    case(STORE_BLOCK):{
       switch(Storing){
-        case(MOVING_TO_BAY):
+        case(MOVING_TO_BAY):{
           moveTo(loadingBay.x, loadingBay.y, loadingBay.z, loadingBay.r);
           setGrab(true, true);
           currentTime = millis();
           Storing = MOVING_TO_BIN;
           break;
+        }
 
-        case(MOVING_TO_BIN):
+        case(MOVING_TO_BIN):{
           if(millis() - currentTime >= 2000){
             moveTo(targetBin->xcord, targetBin->ycord, targetBin->getZDrop(), targetBin->rcord);
             currentTime = millis();
             Storing = RELEASE_BLOCK;
           }
           break;
+        }
 
-        case(RELEASE_BLOCK):
+        case(RELEASE_BLOCK):{
           if(millis() - currentTime >= 2000){
             setGrab(false, true);
             targetBin->count++;
@@ -184,20 +190,29 @@ void loop() {
             Storing = MOVING_HOME;
           }
           break;
-        
-        case(MOVING_HOME):
+        }
+
+        case(MOVING_HOME):{
           if(millis() - currentTime >= 1000){
             Storing = MOVING_TO_BAY;
             currentState = IDLE;
           }
           break;
+        }
+
       }
 
-    case(RETRIEVE_BLOCK):
       break;
 
-    case(BIN_FULL):
+    }
+
+    case(RETRIEVE_BLOCK):{
       break;
+    }
+
+    case(BIN_FULL):{
+      break;
+    }
 
   }
 }
