@@ -122,8 +122,6 @@ void loop() {
           Serial.println("Please enter a valid input.");
         }
       }
-
-
       break;
 
     case(LOOK_FOR_BLOCK):
@@ -190,11 +188,10 @@ void loop() {
         case(MOVING_HOME):
           if(millis() - currentTime >= 1000){
             Storing = MOVING_TO_BAY;
-            currentState = LOOK_FOR_BLOCK;
+            currentState = IDLE;
           }
-          
+          break;
       }
-      
 
     case(RETRIEVE_BLOCK):
       break;
