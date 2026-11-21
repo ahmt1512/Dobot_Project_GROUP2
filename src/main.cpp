@@ -5,7 +5,16 @@ Dobot dobot = Dobot();
 
 const float contactHeight = 15.0f; // suction makes contact with cube here
 const float cubeHeight = 25.0f; // Cube's height
+const int sensorPin = A0;
 float JUMP_PARAMS[2] = {45.0f, 120.0f};
+int emptyBaseline = 1000;
+int emptyThreshold = 920;
+int darkThreshold = 720;
+int lightThreshold = 520;
+int weakDrop = 100;
+int medDrop = 300;
+int strongDrop = 450;
+bool idlePromt = false;
 
 typedef struct {
   float x;
@@ -18,7 +27,7 @@ typedef struct {
   float xcord;
   float ycord;
   float zcordbase;
-  float r;
+  float rcord;
   int count;
   int max_capacity;
   float getZDrop(){
@@ -30,8 +39,8 @@ typedef struct {
 typedef enum {
   IDLE = -1,
   LOOK_FOR_BLOCK = 0,
-  RETRIEVE_BLOCK = 1,
-  STORE_BLOCK = 2,
+  STORE_BLOCK = 1,
+  RETRIEVE_BLOCK = 2,
   BIN_FULL = 3
 } STATUS;
 
@@ -41,12 +50,25 @@ typedef enum {
   BLOCK3 = 2,
 } BlockType;
 
+typedef enum {
+  MOVING_TO_BAY = 0,
+  MOVING_TO_BIN = 1,
+  RELEASE_BLOCK = 2,
+  MOVING_HOME = 3
+} Moving_Status;
+
 const Pose homePose = {180.0f, 0.0f, 40.0f, 0.0f};
 const Pose loadingBay = {230.0f, 0.0f, contactHeight, 0.0f};
 Depo bin1 = {180.0f, 150.0f, contactHeight, 0.0f, 0, 3};
 Depo bin2 = {180.0f, -150.0f, contactHeight, 0.0f, 0, 3};
 Depo bin3 = {100.0f, 190.0f, contactHeight, 0.0f, 0, 3};
+BlockType currentBlock = BLOCK1;
+Moving_Status Storing = MOVING_TO_BAY;
+Moving_Status Retrieving = MOVING_TO_BAY;
 STATUS currentState = IDLE;
+Depo* targetBin;
+bool blockSeen = false;
+unsigned long currentTime = 0;
 
 
 // byte homing[] = {170, 170, 6, 31, 3, 0, 0, 0, 0, 222};
@@ -55,11 +77,15 @@ STATUS currentState = IDLE;
 void moveTo(float x, float y, float z, float r);
 void setGrab(bool GRAB, bool isCtrl);
 void setJumpParams(float jumpHeight, float heightLimit);
+int readFilteredSensor();
+void calibrateBaseline();
 
 void setup() {
   dobot.begin();
   setJumpParams(JUMP_PARAMS[0], JUMP_PARAMS[1]);
   moveTo(homePose.x, homePose.y, homePose.z, homePose.r);
+  pinMode(sensorPin, INPUT);
+  calibrateBaseline();
 }
 
 void loop() {
@@ -73,18 +99,104 @@ void loop() {
     */ // TESTING CODE
   switch (currentState){
     case(IDLE):
-      if(Serial.read() == 'a'){
-        currentState = LOOK_FOR_BLOCK;
-      } // ADD A BETTER IDLE SYSTEM
+      if(!idlePromt){
+        Serial.println("Enter 's' to store, 'r' to retrieve:");
+        currentTime = millis();
+      }
+
+      if(millis() - currentTime >= 2000){
+        Serial.println("Please enter a prompt.");
+        currentTime = millis();
+      }
+
+      if(Serial.available() > 0){
+        char modeDec = Serial.read();
+
+        if(modeDec == 's'){
+          Serial.println("Mode: Store.");
+          currentState = LOOK_FOR_BLOCK;
+        } else if(modeDec == 'r'){
+          Serial.println("Mode: Retrieve.");
+          currentState = RETRIEVE_BLOCK;
+        } else{
+          Serial.println("Please enter a valid input.");
+        }
+      }
+
+
       break;
 
     case(LOOK_FOR_BLOCK):
-      break;
+      if(readFilteredSensor() < emptyThreshold){
+        if(!blockSeen){
+          blockSeen = true;
+          currentTime = millis();
+        } else if (millis() - currentTime >= 250){
+          int chosenReading = readFilteredSensor();
+          blockSeen = false;
 
-    case(RETRIEVE_BLOCK):
+          if(chosenReading > darkThreshold){
+            currentBlock = BLOCK3;
+            targetBin = &bin3;
+            DEBUG_PRINTLN("DARK BLOCK SEEN");
+          } else if (chosenReading > lightThreshold){
+            currentBlock = BLOCK2;
+            targetBin = &bin2;
+            DEBUG_PRINTLN("MEDIUM BLOCK SEEN");
+          } else{
+            currentBlock = BLOCK1;
+            targetBin = &bin1;
+            DEBUG_PRINTLN("LIGHT BLOCK SEEN");
+          }
+
+          if(targetBin->count < targetBin->max_capacity){
+            currentState = STORE_BLOCK;
+          } else{
+            currentState = BIN_FULL;
+          }
+        }
+      } else {
+        blockSeen = false;
+      }
       break;
 
     case(STORE_BLOCK):
+      switch(Storing){
+        case(MOVING_TO_BAY):
+          moveTo(loadingBay.x, loadingBay.y, loadingBay.z, loadingBay.r);
+          setGrab(true, true);
+          currentTime = millis();
+          Storing = MOVING_TO_BIN;
+          break;
+
+        case(MOVING_TO_BIN):
+          if(millis() - currentTime >= 2000){
+            moveTo(targetBin->xcord, targetBin->ycord, targetBin->getZDrop(), targetBin->rcord);
+            currentTime = millis();
+            Storing = RELEASE_BLOCK;
+          }
+          break;
+
+        case(RELEASE_BLOCK):
+          if(millis() - currentTime >= 2000){
+            setGrab(false, true);
+            targetBin->count++;
+            moveTo(homePose.x, homePose.y, homePose.z, homePose.r);
+            currentTime = millis();
+            Storing = MOVING_HOME;
+          }
+          break;
+        
+        case(MOVING_HOME):
+          if(millis() - currentTime >= 1000){
+            Storing = MOVING_TO_BAY;
+            currentState = LOOK_FOR_BLOCK;
+          }
+          
+      }
+      
+
+    case(RETRIEVE_BLOCK):
       break;
 
     case(BIN_FULL):
@@ -143,4 +255,29 @@ void setJumpParams(float jumpHeight, float heightLimit){
   command[13] = -checkSum;
   dobot.commandFrame(command);
   DEBUG_PRINTLN("SetParams Working.");
+}
+
+int readFilteredSensor(){
+  int sum = 0;
+  for(int i = 0; i < 16; i++){
+    sum += analogRead(sensorPin);
+  }
+  sum /= 16;
+  return sum;
+}
+
+void calibrateBaseline(){
+  delay(200);
+  long whole = 0;
+  const int Pass = 10;
+
+  for(int i = 0; i < Pass; i++){
+    whole += readFilteredSensor();
+    delay(50);
+  }
+
+  emptyBaseline = whole / Pass;
+  emptyThreshold = emptyBaseline - weakDrop;
+  darkThreshold = emptyBaseline - medDrop;
+  lightThreshold = emptyBaseline - strongDrop;
 }
