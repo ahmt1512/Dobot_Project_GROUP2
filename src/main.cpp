@@ -15,6 +15,7 @@ int weakDrop = 100;
 int medDrop = 300;
 int strongDrop = 450;
 bool idlePromt = false;
+bool retrievePrompt = false;
 
 typedef struct {
   float x;
@@ -33,6 +34,10 @@ typedef struct {
   float getZDrop(){
     float zDrop = (count * cubeHeight) + zcordbase;
     return zDrop;
+  }
+  float getZRetrieve(){
+    float zRetrieve = ((count - 1) * cubeHeight) + zcordbase;
+    return zRetrieve;
   }
 }Depo;
 
@@ -57,6 +62,13 @@ typedef enum {
   MOVING_HOME = 3
 } Moving_Status;
 
+typedef enum {
+  ASK_FOR_BIN = 0,
+  MOVE_TO_TARGET = 1,
+  DROP_AT_BAY = 2,
+  RETURN_HOME = 3
+} Retrieving_status;
+
 const Pose homePose = {180.0f, 0.0f, 40.0f, 0.0f};
 const Pose loadingBay = {230.0f, 0.0f, contactHeight, 0.0f};
 Depo bin1 = {180.0f, 150.0f, contactHeight, 0.0f, 0, 3};
@@ -64,7 +76,7 @@ Depo bin2 = {180.0f, -150.0f, contactHeight, 0.0f, 0, 3};
 Depo bin3 = {100.0f, 190.0f, contactHeight, 0.0f, 0, 3};
 BlockType currentBlock = BLOCK1;
 Moving_Status Storing = MOVING_TO_BAY;
-Moving_Status Retrieving = MOVING_TO_BAY;
+Retrieving_status Retrieving = ASK_FOR_BIN;
 STATUS currentState = IDLE;
 Depo* targetBin;
 bool blockSeen = false;
@@ -100,7 +112,7 @@ void loop() {
   switch (currentState){
     case(IDLE):{
       if(!idlePromt){
-        Serial.print("Enter 's' to store, 'r' to retrieve:");
+        Serial.println("Enter 's' to store, 'r' to retrieve:");
         idlePromt = true;
         currentTime = millis();
       }
@@ -112,6 +124,7 @@ void loop() {
 
       if(Serial.available() > 0){
         char modeDec = Serial.read();
+        if(modeDec == '\n' || modeDec == '\r') break;
 
         if(modeDec == 's'){
           Serial.println("Mode: Store.");
@@ -207,10 +220,80 @@ void loop() {
     }
 
     case(RETRIEVE_BLOCK):{
+      switch(Retrieving){
+        case(ASK_FOR_BIN):{
+          if(!retrievePrompt){
+            Serial.println("Please pick from bins 1, 2 and 3. Or to cancel, press c.");
+            retrievePrompt = true;
+          }
+
+          if(Serial.available() > 0){
+            char choice = Serial.read();
+            if(choice == '\n' || '\r') break;
+
+            if(choice == '1'){
+              targetBin = &bin1;
+            } else if(choice == '2'){
+              targetBin = &bin2;
+            } else if(choice == '3'){
+              targetBin = &bin3;
+            } else if(choice == 'c'){
+              Serial.println("Retrieve cancelled.");
+              currentState = IDLE;
+              retrievePrompt = false;
+              break;
+            } else {
+              Serial.println("Please enter a valid input.");
+              break;
+            }
+
+            if(targetBin->count > 0){
+              retrievePrompt = false;
+              moveTo(targetBin->xcord, targetBin->ycord, targetBin->getZRetrieve(), targetBin->rcord);
+              setGrab(true, true);
+              currentTime = millis();
+              Retrieving = MOVE_TO_TARGET;
+            } else {
+              Serial.println("Your bin is empty, please pick another.");
+              retrievePrompt = false;
+            }
+          }
+          break;
+        }
+        case(MOVE_TO_TARGET):{
+          if(millis() - currentTime >= 2000){
+            targetBin->count--;
+            moveTo(loadingBay.x, loadingBay.y, loadingBay.z, loadingBay.r);
+            currentTime = millis();
+            Retrieving = DROP_AT_BAY;
+          }
+          break;
+        }
+        case(DROP_AT_BAY):{
+          if(millis() - currentTime >= 2000){
+            setGrab(false, true);
+            moveTo(homePose.x,homePose.y,homePose.z,homePose.r);
+            currentTime = millis();
+            Retrieving = RETURN_HOME;
+          }
+          break;
+        }
+
+        case(RETURN_HOME):{
+          if(millis() - currentTime >= 2000){
+            Serial.println("Block delivered.");
+            currentState = IDLE;
+            Retrieving = ASK_FOR_BIN;
+          }
+          break;
+        }
+      }
       break;
     }
 
     case(BIN_FULL):{
+      Serial.println("The bin is full for this block.");
+      currentState = IDLE;
       break;
     }
 
