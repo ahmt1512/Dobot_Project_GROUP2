@@ -83,14 +83,17 @@ void loop() {
           if(chosenReading > darkThreshold){
             currentBlock = BLOCK3;
             targetBin = &bin3;
+            Serial.println("DARK BLOCK SEEN");
             DEBUG_PRINTLN("DARK BLOCK SEEN");
           } else if (chosenReading > lightThreshold){
             currentBlock = BLOCK2;
+            Serial.println("MEDIUM BLOCK SEEN");
             targetBin = &bin2;
             DEBUG_PRINTLN("MEDIUM BLOCK SEEN");
           } else{
             currentBlock = BLOCK1;
             targetBin = &bin1;
+            Serial.println("LIGHT BLOCK SEEN");
             DEBUG_PRINTLN("LIGHT BLOCK SEEN");
           }
 
@@ -160,7 +163,6 @@ void loop() {
 
           if(Serial.available() > 0){
             char choice = Serial.read();
-            if(choice == '\n' || '\r') break;
 
             if(choice == '1'){
               targetBin = &bin1;
