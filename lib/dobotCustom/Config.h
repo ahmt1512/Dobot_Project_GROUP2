@@ -4,10 +4,10 @@
 
 #define DEBUG 1
 
-const float contactHeight = 15.0f; // suction makes contact with cube here
+const float contactHeight = -60.0; // suction makes contact with cube here
 const float cubeHeight = 25.0f; // Cube's height
 const int sensorPin = A0;
-const float JUMP_PARAMS[2] = {45.0f, 120.0f};
+const float JUMP_PARAMS[2] = {80.0f, 160.0f};
 
 const int weakDrop = 100;
 const int medDrop = 300;
@@ -66,8 +66,8 @@ typedef enum {
 } Retrieving_status;
 
 
-const Pose homePose = {180.0f, 0.0f, 40.0f, 0.0f};
-const Pose loadingBay = {230.0f, 0.0f, contactHeight, 0.0f};
+const Pose homePose = {202.25f, 0.00f, -13.65f, 0.0f};
+const Pose loadingBay = {264.98f, -156.45f, contactHeight, 0.0f};
 
 extern Dobot dobot;
 extern int emptyBaseline;

@@ -14,9 +14,9 @@ bool idlePromt = false;
 bool retrievePrompt = false;
 
 
-Depo bin1 = {180.0f, 150.0f, contactHeight, 0.0f, 0, 3};
-Depo bin2 = {180.0f, -150.0f, contactHeight, 0.0f, 0, 3};
-Depo bin3 = {100.0f, 190.0f, contactHeight, 0.0f, 0, 3};
+Depo bin1 = {315.83f, 11.24f, contactHeight, 0.0f, 0, 3};
+Depo bin2 = {280.78f, 125.38f, contactHeight, 0.0f, 0, 3};
+Depo bin3 = {51.32f, 258.60f, contactHeight, 0.0f, 0, 3};
 BlockType currentBlock = BLOCK1;
 Moving_Status Storing = MOVING_TO_BAY;
 Retrieving_status Retrieving = ASK_FOR_BIN;
@@ -32,15 +32,15 @@ unsigned long currentTime = 0;
 
 void setup() {
   dobot.begin();
+  calibrateHome();
   setJumpParams(JUMP_PARAMS[0], JUMP_PARAMS[1]);
-  moveTo(homePose.x, homePose.y, homePose.z, homePose.r);
   pinMode(sensorPin, INPUT);
   calibrateBaseline();
+  moveTo(homePose.x,homePose.y,homePose.z,homePose.r);
 }
 
 void loop() {
-
-  switch (currentState){
+  switch (currentState) {
     case(IDLE):{
       if(!idlePromt){
         Serial.println("Enter 's' to store, 'r' to retrieve:");

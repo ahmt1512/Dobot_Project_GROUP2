@@ -8,5 +8,6 @@ void setGrab(bool GRAB, bool isCtrl);
 void setJumpParams(float jumpHeight, float heightLimit);
 int readFilteredSensor();
 void calibrateBaseline();
+void calibrateHome();
 
 #endif
