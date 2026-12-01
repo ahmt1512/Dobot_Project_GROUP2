@@ -20,14 +20,17 @@ void moveTo(float x, float y, float z, float r){
  memcpy(&params[13], &r, 4);
  uint8_t checkSum = 0;
 
- // adds up all params values for a checksum calculation that will happen later, since the data type is uint8_t it will automatically role over at the value 256 and no extra math needs to be done.
+ // adds up all params values for a checksum calculation that will happen later,
+ // since the data type is uint8_t it will automatically role over at the value 256 and no extra math needs to be done.
  for(int i = 0; i < sizeof(params); i++){
   checkSum += params[i];
  }
  
- // adds another 87, since these bits would not change between different inputs no extra logic needed to be determined.
+ // adds another 87,
+ // since these bits would not change between different inputs no extra logic needed to be determined.
  checkSum += 87;
- // sets checksum to its negative version so it rolls over for the actual needed value. It rolls over because the data type uint8_t cannot store negative values.
+ // sets checksum to its negative version so it rolls over for the actual needed value.
+ // It rolls over because the data type uint8_t cannot store negative values.
  checkSum = -checkSum;
 
  // adds the predetermined bits to the full data packet.
